@@ -1,0 +1,457 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Temporäre Dipole – Wechselwirkungen zwischen Alkan-Molekülen</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:ital,wght@0,400;0,700;1,400&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#EEF2F5; --panel:#FFFFFF; --ink:#18232E; --muted:#56636F; --line:#D2DAE1;
+  --neg:#2457C5; --pos:#C8323C; --cloud:#8FAEE8; --nuc:#2B3640; --h:#FFFFFF; --hline:#7C8A96;
+  --stage:#F8FAFB; --track:#E3E9EE;
+  box-sizing:border-box;
+  padding-top:env(safe-area-inset-top,0px); padding-bottom:env(safe-area-inset-bottom,0px);
+  font-family:"Atkinson Hyperlegible", "Segoe UI", Verdana, sans-serif; color:var(--ink);
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --bg:#121820; --panel:#1A222C; --ink:#E6ECF1; --muted:#A3B0BC; --line:#2E3946;
+    --neg:#79A2FF; --pos:#FF7A82; --cloud:#5C7FC9; --nuc:#C9D3DC; --h:#2A3440; --hline:#8896A3;
+    --stage:#151C24; --track:#26303B;
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#121820; --panel:#1A222C; --ink:#E6ECF1; --muted:#A3B0BC; --line:#2E3946;
+  --neg:#79A2FF; --pos:#FF7A82; --cloud:#5C7FC9; --nuc:#C9D3DC; --h:#2A3440; --hline:#8896A3;
+  --stage:#151C24; --track:#26303B;
+}
+*,*::before,*::after{box-sizing:inherit}
+html{scroll-padding-top:env(safe-area-inset-top,0px);height:100%}
+body{margin:0;background:var(--bg);height:100%}
+.app{display:grid;grid-template-columns:minmax(0,1fr) 380px;gap:16px;height:100%;padding:16px;max-width:1600px;margin:0 auto}
+.stage{position:relative;background:var(--stage);border:1px solid var(--line);border-radius:16px;overflow:hidden;min-height:420px}
+canvas{display:block;width:100%;height:100%}
+.legend{position:absolute;left:14px;bottom:12px;display:flex;gap:16px;flex-wrap:wrap;font-size:.95rem;color:var(--muted);pointer-events:none}
+.legend span{display:inline-flex;align-items:center;gap:6px}
+.dot{width:10px;height:10px;border-radius:50%;background:var(--neg);display:inline-block}
+.side{display:flex;flex-direction:column;gap:14px;min-height:0}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:18px 18px 16px}
+.stepinfo{font-size:1rem;color:var(--muted);margin:0 0 4px}
+h1{font-size:1.65rem;line-height:1.15;margin:0 0 10px;font-weight:700}
+.text p{font-size:1.12rem;line-height:1.5;margin:0 0 10px}
+.text p.hint{font-size:1rem;color:var(--muted);border-left:3px solid var(--line);padding-left:10px}
+.text .neg{color:var(--neg);font-weight:700}
+.text .pos{color:var(--pos);font-weight:700}
+.text strong{font-weight:700}
+.nav{display:flex;gap:10px;align-items:center}
+.btn{font:inherit;font-size:1.05rem;font-weight:700;border-radius:12px;border:2px solid var(--ink);background:var(--panel);color:var(--ink);padding:10px 16px;cursor:pointer;min-height:48px}
+.btn.primary{background:var(--ink);color:var(--panel)}
+.btn:disabled{opacity:.35;cursor:default}
+.btn:focus-visible,.seg button:focus-visible,.toggle input:focus-visible+span,input[type=range]:focus-visible{outline:3px solid var(--neg);outline-offset:2px}
+.dots{display:flex;gap:8px;margin-top:12px}
+.nav .btn{flex:1}
+.dots button{width:36px;height:36px;border-radius:50%;border:2px solid var(--line);background:var(--panel);color:var(--muted);font:inherit;font-weight:700;font-size:.9rem;cursor:pointer;padding:0}
+.dots button[aria-current="step"]{background:var(--ink);border-color:var(--ink);color:var(--panel)}
+.controls{display:flex;flex-direction:column;gap:12px}
+.row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.toggle{display:inline-flex;align-items:center;gap:10px;font-size:1rem;cursor:pointer;user-select:none}
+.toggle input{position:absolute;opacity:0;width:1px;height:1px}
+.toggle span.sw{width:46px;height:26px;border-radius:13px;background:var(--track);position:relative;transition:background .15s}
+.toggle span.sw::after{content:"";position:absolute;top:3px;left:3px;width:20px;height:20px;border-radius:50%;background:var(--panel);box-shadow:0 1px 2px rgba(0,0,0,.25);transition:transform .15s}
+.toggle input:checked+span.sw{background:var(--ink)}
+.toggle input:checked+span.sw::after{transform:translateX(20px)}
+.speed{display:flex;align-items:center;gap:10px;font-size:1rem;color:var(--muted)}
+input[type=range]{accent-color:var(--ink);width:150px}
+.seg{display:flex;border:2px solid var(--ink);border-radius:12px;overflow:hidden;width:100%}
+.seg button{flex:1;font:inherit;font-size:1rem;font-weight:700;border:0;background:var(--panel);color:var(--ink);padding:10px 4px;cursor:pointer;min-height:46px}
+.seg button+button{border-left:2px solid var(--ink)}
+.seg button[aria-pressed="true"]{background:var(--ink);color:var(--panel)}
+.hidden{display:none!important}
+.meters{display:flex;flex-direction:column;gap:10px}
+.meter .lab{display:flex;justify-content:space-between;font-size:1rem;margin-bottom:4px}
+.meter .lab b{font-weight:700}
+.bar{height:16px;border-radius:8px;background:var(--track);overflow:hidden}
+.bar i{display:block;height:100%;width:0;background:var(--neg);border-radius:8px;transition:width .25s linear}
+.note{font-size:.88rem;color:var(--muted);margin:2px 0 0}
+kbd{font:inherit;font-size:.85rem;border:1px solid var(--line);border-radius:5px;padding:0 5px;background:var(--stage)}
+.keys{font-size:.88rem;color:var(--muted);margin:0}
+@media (max-width:980px){
+  .app{grid-template-columns:1fr;height:auto}
+  .stage{height:62vh}
+}
+@media (prefers-reduced-motion:reduce){.toggle span.sw,.toggle span.sw::after,.bar i{transition:none}}
+</style>
+</head>
+<body>
+<div class="app">
+  <div class="stage" id="stage">
+    <canvas id="cv" aria-label="Animation: Elektronen, temporäre und induzierte Dipole" role="img"></canvas>
+    <div class="legend" id="legend">
+      <span><i class="dot"></i> Elektron (Momentaufnahme)</span>
+      <span><i class="dot" style="background:var(--neg);opacity:.45"></i> bläulich: δ−</span>
+      <span><i class="dot" style="background:var(--pos);opacity:.55"></i> rötlich: δ+</span>
+      <span>- - - Anziehung</span>
+    </div>
+  </div>
+
+  <div class="side">
+    <div class="card text" aria-live="polite">
+      <p class="stepinfo" id="stepinfo">Schritt 1 von 6</p>
+      <h1 id="title"></h1>
+      <div id="body"></div>
+    </div>
+
+    <div class="card controls">
+      <div class="row" id="chainRow">
+        <div class="seg" role="group" aria-label="Alkan auswählen" id="chainSeg">
+          <button data-n="1" aria-pressed="false">Methan</button>
+          <button data-n="2" aria-pressed="false">Ethan</button>
+          <button data-n="4" aria-pressed="true">Butan</button>
+          <button data-n="8" aria-pressed="false">Octan</button>
+        </div>
+      </div>
+      <div class="meters" id="meters"></div>
+      <div class="row">
+        <button class="btn" id="bPlay" aria-pressed="false">Anhalten</button>
+        <label class="toggle"><input type="checkbox" id="tCenters"><span class="sw"></span>Ladungsschwerpunkte</label>
+      </div>
+      <div class="speed"><label for="speed">Tempo</label><input type="range" id="speed" min="0.15" max="1.5" step="0.05" value="0.7"></div>
+    </div>
+
+    <div class="card">
+      <div class="nav">
+        <button class="btn" id="bPrev">Zurück</button>
+        <button class="btn primary" id="bNext">Weiter</button>
+      </div>
+      <div class="dots" id="dots" aria-label="Schritte"></div>
+      <p class="keys" style="margin-top:10px">Tastatur: <kbd>←</kbd> <kbd>→</kbd> Schritte, <kbd>Leertaste</kbd> anhalten</p>
+    </div>
+  </div>
+</div>
+
+<script>
+(()=>{
+/* ================= Texte ================= */
+const STEPS=[
+ {t:'Elektronen in Bewegung',
+  b:`<p>Ein Atom aus der Nähe: Um den positiv geladenen <strong>Atomkern</strong> bewegen sich die <span class="neg">Elektronen</span> ständig. Sie haben keinen festen Platz.</p>
+     <p class="hint">Schalte die Ladungsschwerpunkte ein. Im Mittel liegt der negative Ladungsschwerpunkt (–) genau auf dem Kern (+).</p>`},
+ {t:'Ein Augenblick: Partialladungen',
+  b:`<p>In jedem Augenblick sind die Elektronen etwas <strong>ungleichmäßig verteilt</strong>. Die Ladungsschwerpunkte fallen dann nicht zusammen.</p>
+     <p>Auf der Seite mit mehr Elektronen entsteht eine negative Partialladung <span class="neg">δ−</span>, auf der anderen eine positive <span class="pos">δ+</span>: ein <strong>temporärer Dipol</strong>. Einen Augenblick später ist er wieder anders.</p>
+     <p class="hint">Mit „Anhalten“ einen Augenblick festhalten.</p>`},
+ {t:'Auch Moleküle sind kurzzeitig Dipole',
+  b:`<p>Wir zoomen heraus: Das Atom ist das C-Atom eines <strong>Methan-Moleküls</strong> (CH<sub>4</sub>). Alle 10 Elektronen des Moleküls sind ständig in Bewegung.</p>
+     <p>Im Mittel ist Methan <strong>unpolar</strong>. Kurzzeitig ist aber auch das ganze Molekül ein temporärer Dipol.</p>`},
+ {t:'Der Nachbar reagiert: induzierter Dipol',
+  b:`<p>Ein zweites Methan-Molekül kommt dazu. Der <span class="neg">δ−</span>-Pol des linken Moleküls stößt die Elektronen im Nachbarmolekül ab, der <span class="pos">δ+</span>-Pol zieht sie an.</p>
+     <p>Im Nachbarn entsteht ein <strong>induzierter Dipol</strong>. Die gegenüberliegenden Partialladungen sind entgegengesetzt – die Moleküle <strong>ziehen sich kurz an</strong> (gestrichelte Linie).</p>
+     <p class="hint">Das ist die Wechselwirkung zwischen temporären Dipolen (London-Wechselwirkung).</p>`},
+ {t:'Längere Moleküle',
+  b:`<p>Bei Kettenmolekülen entstehen an <strong>vielen Stellen gleichzeitig</strong> temporäre Dipole, und jede induziert einen Dipol im Nachbarmolekül.</p>
+     <p>Wähle ein Alkan aus und vergleiche die Anziehung.</p>`},
+ {t:'Vergleich: Methan und Octan',
+  b:`<p><strong>Je größer die Moleküloberfläche</strong> (je länger die Kohlenstoffkette), desto mehr Wechselwirkungen zwischen temporären Dipolen wirken gleichzeitig – und desto stärker ziehen sich die Moleküle an.</p>
+     <p>Folge: Die <strong>Siedetemperatur</strong> steigt.</p>
+     <p class="hint">Modell: Die Punkte zeigen, wo sich die Elektronen in einem Augenblick aufhalten könnten. Die Balken sind qualitativ.</p>`}
+];
+const ALK={1:{n:'Methan',f:'CH₄',sdt:-162},2:{n:'Ethan',f:'C₂H₆',sdt:-89},4:{n:'Butan',f:'C₄H₁₀',sdt:-1},8:{n:'Octan',f:'C₈H₁₈',sdt:126}};
+
+/* ================= Zufall ================= */
+function randn(){let u=0,v=0;while(!u)u=Math.random();while(!v)v=Math.random();return Math.sqrt(-2*Math.log(u))*Math.cos(2*Math.PI*v);}
+
+/* ================= Modell =================
+ Segment: Wolke (Ellipse rx, ry) um einen Kernschwerpunkt (cx, cy).
+ Elektronen: Koordinaten q normiert auf die Ellipse (|q| < 0.9).
+ Kopplung: Das Partnersegment verschiebt die Elektronen in dieselbe Richtung
+ wie der eigene Dipol -> gegenüberliegende Partialladungen entgegengesetzt -> Anziehung.  */
+function makeSeg(cx,cy,rx,ry,ne){
+  const e=[];for(let i=0;i<ne;i++){const a=Math.random()*6.283,r=Math.sqrt(Math.random())*0.7;e.push({x:r*Math.cos(a),y:r*Math.sin(a),vx:0,vy:0,tr:[]});}
+  return {cx,cy,rx,ry,e,obs:[],sx:0,sy:0,bx:0,by:0,dx:0,dy:0,partner:null,ux:0,uy:0,gain:0};
+}
+function stepSeg(s,dt){
+  // langsame, gemeinsame Verschiebung (OU-Prozess)
+  const th=1.3,sg=0.62;
+  s.sx+=-th*s.sx*dt+sg*Math.sqrt(dt)*randn();
+  s.sy+=-th*s.sy*dt+sg*Math.sqrt(dt)*randn();
+  let bx=s.sx,by=s.sy;
+  if(s.partner){const p=s.partner;const proj=p.dx*s.ux+p.dy*s.uy;
+    // induziert: eigene Verschiebung entlang der Achse folgt dem Partner
+    const along=bx*s.ux+by*s.uy; const perpX=bx-along*s.ux, perpY=by-along*s.uy;
+    const newAlong=(1-s.gain)*along*0.6+s.gain*proj*1.6;
+    bx=perpX+newAlong*s.ux; by=perpY+newAlong*s.uy;}
+  s.bx=bx;s.by=by;
+  const K=7,G=3.2,SIG=3.6;let mx=0,my=0;
+  for(const el of s.e){
+    el.vx+=(-K*(el.x-bx)-G*el.vx)*dt+SIG*Math.sqrt(dt)*randn();
+    el.vy+=(-K*(el.y-by)-G*el.vy)*dt+SIG*Math.sqrt(dt)*randn();
+    el.x+=el.vx*dt; el.y+=el.vy*dt;
+    for(let it=0;it<3;it++){
+      const r=Math.hypot(el.x,el.y);
+      if(r>0.9){const nx=el.x/r,ny=el.y/r;el.x=nx*0.9;el.y=ny*0.9;const vn=el.vx*nx+el.vy*ny;if(vn>0){el.vx-=2*vn*nx;el.vy-=2*vn*ny;}}
+      // Elektronen dürfen nicht in die Atomkerne/Atomrümpfe eindringen
+      for(const o of s.obs){
+        const wx=el.x*s.rx-o.x, wy=el.y*s.ry-o.y; let d=Math.hypot(wx,wy);
+        if(d<o.r){
+          let nx,ny; if(d<1e-6){const a=Math.random()*6.283;nx=Math.cos(a);ny=Math.sin(a);}else{nx=wx/d;ny=wy/d;}
+          el.x=(o.x+nx*o.r)/s.rx; el.y=(o.y+ny*o.r)/s.ry;
+          let wvx=el.vx*s.rx, wvy=el.vy*s.ry; const vn=wvx*nx+wvy*ny;
+          if(vn<0){wvx-=2*vn*nx;wvy-=2*vn*ny;el.vx=wvx/s.rx;el.vy=wvy/s.ry;}
+        }
+      }
+    }
+    el.tr.push([el.x,el.y]);if(el.tr.length>7)el.tr.shift();
+    mx+=el.x;my+=el.y;
+  }
+  s.dx=mx/s.e.length; s.dy=my/s.e.length;
+}
+
+/* Hindernisse: Atome innerhalb (bzw. am Rand) der Segmentwolke */
+const R_ATOM={C:0.2,H:0.13}, MARGIN=0.08;
+function assignObs(m){m.segs.forEach(sg=>{sg.obs=m.atoms.filter(a=>{const dx=(a.x-sg.cx)/(sg.rx+0.3),dy=(a.y-sg.cy)/(sg.ry+0.3);return dx*dx+dy*dy<=1;})
+  .map(a=>({x:a.x-sg.cx,y:a.y-sg.cy,r:R_ATOM[a.t]+MARGIN}));});return m;}
+/* Geometrien */
+function methane(cx,cy,ry=1.45){
+  const seg=makeSeg(cx,cy,ry,ry,10);
+  const atoms=[{x:cx,y:cy,t:'C'}];const bonds=[];
+  [[-0.72,-0.72],[0.72,-0.72],[-0.72,0.72],[0.72,0.72]].forEach(([a,b])=>{atoms.push({x:cx+a,y:cy+b,t:'H'});bonds.push([cx,cy,cx+a,cy+b]);});
+  return assignObs({segs:[seg],atoms,bonds});
+}
+function chain(n,x0,y0,flip){
+  const segs=[],atoms=[],bonds=[];const dx=1.25,zz=0.34;
+  if(n===1)return methane(x0,y0,1.0);
+  for(let i=0;i<n;i++){
+    const x=x0+(i-(n-1)/2)*dx; const up=(i%2===0)!==flip; const y=y0+(up?-zz:zz);
+    const ne=(i===0||i===n-1)?9:8;
+    segs.push(makeSeg(x,y0,0.78,0.98,ne));
+    atoms.push({x,y,t:'C'});
+    const hy=up?-0.62:0.62;
+    atoms.push({x:x-0.3,y:y+hy,t:'H'},{x:x+0.3,y:y+hy,t:'H'});
+    bonds.push([x,y,x-0.3,y+hy],[x,y,x+0.3,y+hy]);
+    if(i>0){const p=atoms.filter(a=>a.t==='C').slice(-2);bonds.push([p[0].x,p[0].y,p[1].x,p[1].y]);}
+    if(i===0){atoms.push({x:x-0.62,y:y,t:'H'});bonds.push([x,y,x-0.62,y]);}
+    if(i===n-1){atoms.push({x:x+0.62,y:y,t:'H'});bonds.push([x,y,x+0.62,y]);}
+  }
+  return assignObs({segs,atoms,bonds});
+}
+function couple(A,B){ // gleiche Segmentanzahl
+  A.segs.forEach((a,i)=>{const b=B.segs[i];let ux=b.cx-a.cx,uy=b.cy-a.cy;const L=Math.hypot(ux,uy);ux/=L;uy/=L;
+    a.partner=b;a.ux=ux;a.uy=uy;a.gain=0.25;
+    b.partner=a;b.ux=ux;b.uy=uy;b.gain=0.85;});
+}
+function pairAttraction(A){ // Summe über Segmentpaare
+  let s=0;A.segs.forEach(a=>{const b=a.partner;if(!b)return;const pa=a.dx*a.ux+a.dy*a.uy,pb=b.dx*a.ux+b.dy*a.uy;s+=Math.max(0,pa*pb);});return s;
+}
+
+/* ================= Szene ================= */
+let step=0,running=true,speed=0.7,showCenters=false,chainN=4;
+let scene=null,cam={x:0,y:0,s:100},camTarget=null,trans=null;
+const cv=document.getElementById('cv'),ctx=cv.getContext('2d');
+let W=0,H=0,DPR=1;
+function resize(){const r=cv.parentElement.getBoundingClientRect();DPR=Math.min(window.devicePixelRatio||1,2);W=r.width;H=r.height;cv.width=W*DPR;cv.height=H*DPR;ctx.setTransform(DPR,0,0,DPR,0,0);if(scene)camTarget=fitCam(scene);if(!trans&&camTarget)cam={...camTarget};}
+window.addEventListener('resize',resize);
+
+function build(st){
+  const sc={st,mols:[],atom:null,groups:[],panels:null};
+  if(st<=1){ sc.atom=makeSeg(0,0,0.42,0.42,6); sc.atom.obs=[{x:0,y:0,r:0.42*0.22}]; sc.box={w:1.3,h:1.3}; }
+  else if(st===2){ sc.mols=[methane(0,0)]; sc.box={w:4.2,h:4.2}; }
+  else if(st===3){ const A=methane(-2.05,0),B=methane(2.05,0);couple(A,B);sc.mols=[A,B];sc.groups=[{A,B,label:null}];sc.box={w:8.6,h:4.2}; }
+  else if(st===4){ const n=chainN;const A=chain(n,0,-1.32,false),B=chain(n,0,1.32,true);couple(A,B);sc.mols=[A,B];sc.groups=[{A,B,n}];sc.box={w:Math.max(5.2,n*1.25+2.6),h:5.6}; }
+  else { const A=chain(1,-6.2,-1.32,false),B=chain(1,-6.2,1.32,true);couple(A,B);
+         const C=chain(8,2.1,-1.32,false),D=chain(8,2.1,1.32,true);couple(C,D);
+         sc.mols=[A,B,C,D];sc.groups=[{A,B,n:1},{A:C,B:D,n:8}];sc.box={w:19.2,h:5.8,cx:-1.4}; }
+  sc.groups.forEach(g=>{g.m=0;g.sum=0;g.t=0;});
+  return sc;
+}
+function fitCam(sc){const pad=st=>st<=1?0.78:0.86;const s=Math.min(W*pad(sc.st)/sc.box.w,(H-40)*pad(sc.st)/sc.box.h);return {x:sc.box.cx||0,y:0,s};}
+
+function setStep(n,animate=true){
+  const prev=step;step=Math.max(0,Math.min(STEPS.length-1,n));
+  const old=scene;scene=build(step);camTarget=fitCam(scene);
+  if(animate&&prev===1&&step===2&&old){ // Zoom vom Atom auf das Molekül
+    trans={t:0,dur:1.6,from:{...cam},to:{...camTarget},atom:old.atom};
+  } else if(animate&&prev===2&&step===1&&old){
+    trans={t:0,dur:1.2,from:{...fitCam(build(2))},to:{...camTarget},atom:null,rev:true};cam={...trans.from};
+  } else {trans=null;cam={...camTarget};}
+  ui();
+}
+
+/* ================= Zeichnen ================= */
+let C={};
+function readColors(){const s=getComputedStyle(document.documentElement);['neg','pos','cloud','nuc','h','hline','ink','muted','stage','line'].forEach(k=>C[k]=s.getPropertyValue('--'+k).trim());}
+const X=x=>W/2+(x-cam.x)*cam.s, Y=y=>H/2+(y-cam.y)*cam.s;
+function hexA(hex,a){const h=hex.replace('#','');const n=parseInt(h.length===3?h.split('').map(c=>c+c).join(''):h,16);return `rgba(${n>>16&255},${n>>8&255},${n&255},${a})`;}
+
+function drawCloud(s,alpha){
+  const cx=X(s.cx),cy=Y(s.cy),rx=s.rx*cam.s,ry=s.ry*cam.s;
+  const mag=Math.min(1,Math.hypot(s.dx,s.dy)/0.32);
+  ctx.save();ctx.globalAlpha=alpha;
+  ctx.beginPath();ctx.ellipse(cx,cy,rx,ry,0,0,6.283);
+  // Grundwolke
+  const rg=ctx.createRadialGradient(cx+s.dx*rx*0.8,cy+s.dy*ry*0.8,0,cx,cy,Math.max(rx,ry));
+  rg.addColorStop(0,hexA(C.cloud,0.42));rg.addColorStop(1,hexA(C.cloud,0.10));
+  ctx.fillStyle=rg;ctx.fill();
+  // Partialladungen als Farbverlauf entlang des Dipols
+  if(mag>0.05){const L=Math.hypot(s.dx,s.dy)||1;const ux=s.dx/L,uy=s.dy/L;
+    const lg=ctx.createLinearGradient(cx-ux*rx,cy-uy*ry,cx+ux*rx,cy+uy*ry);
+    lg.addColorStop(0,hexA(C.pos,0.30*mag));lg.addColorStop(0.45,hexA(C.pos,0));lg.addColorStop(0.55,hexA(C.neg,0));lg.addColorStop(1,hexA(C.neg,0.32*mag));
+    ctx.fillStyle=lg;ctx.fill();}
+  ctx.lineWidth=1.2;ctx.strokeStyle=hexA(C.cloud,0.55);ctx.stroke();
+  ctx.restore();
+}
+function drawElectrons(s,alpha,size){
+  const cx=X(s.cx),cy=Y(s.cy),rx=s.rx*cam.s,ry=s.ry*cam.s;
+  ctx.save();ctx.globalAlpha=alpha;
+  for(const el of s.e){
+    if(el.tr.length>1){ctx.beginPath();el.tr.forEach(([x,y],i)=>{const px=cx+x*rx,py=cy+y*ry;i?ctx.lineTo(px,py):ctx.moveTo(px,py);});ctx.strokeStyle=hexA(C.neg,0.22);ctx.lineWidth=size*0.9;ctx.lineCap='round';ctx.stroke();}
+    ctx.beginPath();ctx.arc(cx+el.x*rx,cy+el.y*ry,size,0,6.283);ctx.fillStyle=C.neg;ctx.fill();
+  }
+  ctx.restore();
+}
+function drawMol(m,alpha){
+  ctx.save();ctx.globalAlpha=alpha*0.9;ctx.strokeStyle=C.hline;ctx.lineWidth=Math.max(1.5,cam.s*0.05);ctx.lineCap='round';
+  m.bonds.forEach(([a,b,c,d])=>{ctx.beginPath();ctx.moveTo(X(a),Y(b));ctx.lineTo(X(c),Y(d));ctx.stroke();});
+  m.atoms.forEach(a=>{const r=(a.t==='C'?0.2:0.13)*cam.s;ctx.beginPath();ctx.arc(X(a.x),Y(a.y),r,0,6.283);ctx.fillStyle=a.t==='C'?C.nuc:C.h;ctx.fill();ctx.lineWidth=1.2;ctx.strokeStyle=C.hline;ctx.stroke();});
+  ctx.restore();
+}
+function label(txt,x,y,col,size){ctx.font=`700 ${size}px "Atkinson Hyperlegible", Verdana, sans-serif`;ctx.textAlign='center';ctx.textBaseline='middle';ctx.lineWidth=4;ctx.strokeStyle=C.stage;ctx.strokeText(txt,x,y);ctx.fillStyle=col;ctx.fillText(txt,x,y);}
+function deltas(s,size,alongAxis,lift){
+  let dx=s.dx,dy=s.dy;
+  if(alongAxis&&s.partner){const p=dx*s.ux+dy*s.uy;dx=p*s.ux;dy=p*s.uy;}
+  const L=Math.hypot(dx,dy);if(L<0.09)return;
+  const a=Math.min(1,(L-0.09)/0.12);const ux=dx/L,uy=dy/L;const cx=X(s.cx),cy=Y(s.cy);
+  const rx=s.rx*cam.s,ry=s.ry*cam.s;const off=size*0.9;
+  ctx.save();ctx.globalAlpha=a;
+  const ex=(rx+off)*ux,ey=(ry+off)*uy;
+  const ly=lift?-size*1.1:0;
+  label('δ−',cx+ex,cy+ey+ly,C.neg,size);label('δ+',cx-ex,cy-ey+ly,C.pos,size);
+  ctx.restore();
+}
+function centers(s,size){
+  const cx=X(s.cx),cy=Y(s.cy),rx=s.rx*cam.s,ry=s.ry*cam.s;
+  ctx.save();ctx.lineWidth=Math.max(2.5,size*0.16);ctx.lineCap='round';
+  // positiver Schwerpunkt (Kerne)
+  ctx.strokeStyle=C.pos;ctx.beginPath();ctx.moveTo(cx-size*0.5,cy);ctx.lineTo(cx+size*0.5,cy);ctx.moveTo(cx,cy-size*0.5);ctx.lineTo(cx,cy+size*0.5);ctx.stroke();
+  // negativer Schwerpunkt (Elektronen)
+  const nx=cx+s.dx*rx,ny=cy+s.dy*ry;
+  ctx.strokeStyle=C.neg;ctx.beginPath();ctx.moveTo(nx-size*0.5,ny);ctx.lineTo(nx+size*0.5,ny);ctx.stroke();
+  ctx.beginPath();ctx.arc(nx,ny,size*0.62,0,6.283);ctx.lineWidth=2;ctx.stroke();
+  ctx.restore();
+}
+function attractionLines(A,size){
+  A.segs.forEach(a=>{const b=a.partner;if(!b)return;
+    const pa=a.dx*a.ux+a.dy*a.uy,pb=b.dx*a.ux+b.dy*a.uy;const v=Math.max(0,pa*pb);const al=Math.min(1,v/0.045);if(al<0.08)return;
+    const x1=X(a.cx+a.ux*a.rx*0.98),y1=Y(a.cy+a.uy*a.ry*0.98),x2=X(b.cx-a.ux*b.rx*0.98),y2=Y(b.cy-a.uy*b.ry*0.98);
+    ctx.save();ctx.globalAlpha=al;ctx.setLineDash([size*0.5,size*0.45]);ctx.lineWidth=Math.max(2.5,size*0.22);ctx.strokeStyle=C.ink;ctx.beginPath();ctx.moveTo(x1,y1);ctx.lineTo(x2,y2);ctx.stroke();ctx.restore();});
+}
+function drawAtom(s,alpha){
+  // Kern
+  drawCloud(s,alpha);
+  const cx=X(s.cx),cy=Y(s.cy);const r=s.rx*cam.s*0.12;
+  ctx.save();ctx.globalAlpha=alpha;ctx.beginPath();ctx.arc(cx,cy,r,0,6.283);ctx.fillStyle=C.nuc;ctx.fill();
+  ctx.fillStyle=C.stage;ctx.font=`700 ${r*1.3}px "Atkinson Hyperlegible", sans-serif`;ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText('+',cx,cy+r*0.05);ctx.restore();
+  drawElectrons(s,alpha,s.rx*cam.s*0.045);
+}
+
+function render(){
+  ctx.clearRect(0,0,W,H);
+  const sc=scene;if(!sc)return;
+  const base=Math.max(14,Math.min(30,cam.s*0.38));
+  if(sc.atom){
+    drawAtom(sc.atom,1);
+    if(step===1||showCenters){} 
+    const big=Math.max(22,Math.min(46,cam.s*0.42*0.42));
+    if(step>=1)deltas(sc.atom,big*1.15,false);
+    if(showCenters)centers(sc.atom,big*0.9);
+    caption(step===0?'Atom (Modell)':'Atom im Augenblick');
+    return;
+  }
+  // Übergang: Atom blendet aus
+  let mAlpha=1;
+  if(trans&&!trans.rev&&trans.atom){const k=ease(trans.t/trans.dur);mAlpha=Math.min(1,k*1.6);const aA=1-Math.min(1,k*1.4);if(aA>0){drawAtom(trans.atom,aA);} }
+  sc.mols.forEach(m=>{m.segs.forEach(s=>drawCloud(s,mAlpha));});
+  sc.groups.forEach(g=>attractionLines(g.A,base*0.6));
+  sc.mols.forEach(m=>drawMol(m,mAlpha));
+  const eSize=Math.min(5,Math.max(2,cam.s*0.035));
+  sc.mols.forEach(m=>m.segs.forEach(s=>drawElectrons(s,mAlpha,eSize)));
+  if(step===2||step===3){sc.mols.forEach(m=>m.segs.forEach(s=>deltas(s,base*1.1,step===3,step===3)));}
+  if(showCenters&&step>=2)sc.mols.forEach(m=>m.segs.forEach(s=>centers(s,base*0.6)));
+  if(step===2)caption('Methan-Molekül CH₄');
+  if(step===3)caption('zwei Methan-Moleküle');
+  if(step===4){const a=ALK[chainN];caption(`zwei ${a.n}-Moleküle (${a.f})`);}
+  if(step===5){
+    ctx.save();ctx.font=`700 ${Math.max(15,base*0.75)}px "Atkinson Hyperlegible", sans-serif`;ctx.fillStyle=C.ink;ctx.textAlign='center';
+    ctx.fillText('Methan',X(-6.2),Y(-3.0));ctx.fillText('Octan',X(2.1),Y(-3.0));ctx.restore();
+  }
+}
+function caption(t){ctx.save();ctx.font=`700 ${Math.max(15,Math.min(22,W*0.018))}px "Atkinson Hyperlegible", sans-serif`;ctx.fillStyle=C.muted;ctx.textAlign='left';ctx.textBaseline='top';ctx.fillText(t,16,14);ctx.restore();}
+const ease=t=>t<0?0:t>1?1:t*t*(3-2*t);
+
+/* ================= Schleife ================= */
+let last=performance.now();
+function loop(now){
+  let dt=Math.max(0,Math.min(0.05,(now-last)/1000));last=now;
+  if(trans){trans.t+=dt;const k=ease(trans.t/trans.dur);
+    const ls=Math.log(trans.from.s),le=Math.log(trans.to.s);cam.s=Math.exp(ls+(le-ls)*k);cam.x=trans.from.x+(trans.to.x-trans.from.x)*k;cam.y=trans.from.y+(trans.to.y-trans.from.y)*k;
+    if(trans.t>=trans.dur){cam={...trans.to};trans=null;}}
+  if(running&&scene){
+    const h=dt*speed;const sub=6;
+    for(let i=0;i<sub;i++){
+      if(scene.atom)stepSeg(scene.atom,h/sub);
+      if(trans&&trans.atom)stepSeg(trans.atom,h/sub);
+      scene.mols.forEach(m=>m.segs.forEach(s=>stepSeg(s,h/sub)));
+    }
+    scene.groups.forEach(g=>{const v=pairAttraction(g.A);g.sum+=v*h;g.t+=h;g.m=g.t>0?g.sum/g.t:0;});
+    updateMeters();
+  }
+  render();
+  requestAnimationFrame(loop);
+}
+
+/* ================= Anzeige ================= */
+const $=id=>document.getElementById(id);
+const meters=$('meters');
+const REF=0.024; // Anziehung pro Segmentpaar im Mittel (kalibriert)
+function meterHTML(id,name,sdt){return `<div class="meter"><div class="lab"><span>Anziehung ${name}</span><b>Sdt. ${String(sdt).replace('-','−')} °C</b></div><div class="bar"><i id="${id}"></i></div></div>`;}
+function ui(){
+  $('stepinfo').textContent=`Schritt ${step+1} von ${STEPS.length}`;
+  $('title').textContent=STEPS[step].t;$('body').innerHTML=STEPS[step].b;
+  $('bPrev').disabled=step===0;$('bNext').disabled=step===STEPS.length-1;
+  document.querySelectorAll('#dots button').forEach((b,i)=>b.setAttribute('aria-current',i===step?'step':'false'));
+  $('chainRow').classList.toggle('hidden',step!==4);
+  if(step===4){const a=ALK[chainN];meters.innerHTML=meterHTML('m0',a.n,a.sdt)+`<p class="note">Balken: Summe der Anziehung zwischen den beiden Molekülen (Mittelwert, qualitativ)</p>`;}
+  else if(step===5){meters.innerHTML=meterHTML('m0','Methan',-162)+meterHTML('m1','Octan',126)+`<p class="note">Balken: Summe der Anziehung (Mittelwert, qualitativ)</p>`;}
+  else meters.innerHTML='';
+  meters.classList.toggle('hidden',step<4);
+}
+function updateMeters(){
+  if(!scene)return;scene.groups.forEach((g,i)=>{const el=document.getElementById('m'+i);if(!el)return;const w=Math.min(100,g.m/(REF*8)*100);el.style.width=w.toFixed(1)+'%';});
+}
+const dots=$('dots');STEPS.forEach((s,i)=>{const b=document.createElement('button');b.textContent=i+1;b.setAttribute('aria-label',`Schritt ${i+1}: ${s.t}`);b.addEventListener('click',()=>setStep(i,Math.abs(i-step)===1));dots.appendChild(b);});
+$('bNext').addEventListener('click',()=>setStep(step+1));
+$('bPrev').addEventListener('click',()=>setStep(step-1));
+function setRunning(v){running=v;$('bPlay').textContent=v?'Anhalten':'Fortsetzen';$('bPlay').setAttribute('aria-pressed',String(!v));}
+$('bPlay').addEventListener('click',()=>setRunning(!running));
+$('tCenters').addEventListener('change',e=>{showCenters=e.target.checked;});
+$('speed').addEventListener('input',e=>{speed=+e.target.value;});
+document.querySelectorAll('#chainSeg button').forEach(b=>b.addEventListener('click',()=>{chainN=+b.dataset.n;document.querySelectorAll('#chainSeg button').forEach(x=>x.setAttribute('aria-pressed',String(x===b)));scene=build(4);camTarget=fitCam(scene);cam={...camTarget};ui();}));
+document.addEventListener('keydown',e=>{
+  if(e.target.closest&&e.target.closest('input'))return;
+  if(e.key==='ArrowRight'){setStep(step+1);e.preventDefault();}
+  else if(e.key==='ArrowLeft'){setStep(step-1);e.preventDefault();}
+  else if(e.key===' '){setRunning(!running);e.preventDefault();}
+});
+const mq=window.matchMedia('(prefers-color-scheme: dark)');mq.addEventListener&&mq.addEventListener('change',readColors);
+if(window.matchMedia('(prefers-reduced-motion: reduce)').matches){speed=0.35;$('speed').value=0.35;}
+
+
+readColors();resize();setStep(0,false);
+document.fonts&&document.fonts.ready.then(()=>render());
+requestAnimationFrame(loop);
+})();
+</script>
+</body>
+</html>
